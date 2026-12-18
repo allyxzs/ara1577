@@ -1,0 +1,9 @@
+{
+ "scenario": "court",
+ "eventDate": "2027-01-15",
+ "referenceDate": "2026-12-18",
+ "durationMin": 120,
+ "participants": 12,
+ "interpreterBooked": false,
+ "remote": false
+}
