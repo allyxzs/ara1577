@@ -1,0 +1,20 @@
+
+import {test} from "node:test";import assert from "node:assert/strict";import {readFileSync} from "node:fs";
+import {analyze,demoInput,daysBetween} from "../src/core.ts";import {page} from "../src/pagina.ts";import {route} from "../src/servidor.ts";import {chartSvg} from "../src/grafico.ts";
+test("demo plan",()=>{const r=analyze(demoInput());assert.equal(r.daysLeft,28);assert.equal(r.interpreters,2);assert.equal(r.breaks,2);assert.equal(r.bookingStatus,"plan");});
+test("daysBetween",()=>{assert.equal(daysBetween("2026-12-18","2027-01-15"),28);assert.throws(()=>daysBetween("x","2027-01-15"));});
+test("short appointment one interpreter",()=>{const r=analyze({...demoInput(),durationMin:45,participants:3});assert.equal(r.interpreters,1);assert.equal(r.breaks,0);});
+test("long appointment team of three",()=>{assert.equal(analyze({...demoInput(),durationMin:240}).interpreters,3);});
+test("urgent when unbooked and near",()=>{assert.equal(analyze({...demoInput(),eventDate:"2026-12-22"}).bookingStatus,"urgent");});
+test("booked status wins",()=>{assert.equal(analyze({...demoInput(),interpreterBooked:true}).bookingStatus,"booked");});
+test("invalid scenario",()=>{assert.throws(()=>analyze({...demoInput(),scenario:"party"}));});
+test("checklist is concrete",()=>{const r=analyze(demoInput());assert.equal(r.checklist.length,8);assert.match(r.checklist.join(" "),/court office/);});
+test("health route",()=>{const r=route("GET","/api/health","");assert.equal(r.status,200);assert.match(r.body,/ara1577/);});
+test("post route and bad input",()=>{assert.equal(route("POST","/api/plan",JSON.stringify(demoInput())).status,200);assert.equal(route("POST","/api/plan","{}").status,400);});
+test("chart",()=>{assert.match(chartSvg(analyze(demoInput())),/#f472b6/);});
+test("i18n keys equal and selector",()=>{const p=page();const seg=(a:string,b?:string)=>p.slice(p.indexOf(a),b?p.indexOf(b):undefined);
+ const keys=(s:string)=>new Set([...s.matchAll(/"(\w+)":/g)].map(m=>m[1]).filter(k=>!["en","pt","es"].includes(k)));
+ const en=keys(seg('"en": {','"pt": {')),pt=keys(seg('"pt": {','"es": {')),es=keys(seg('"es": {','};const DEMO'));
+ assert.deepEqual([...en].sort(),[...pt].sort());assert.deepEqual([...en].sort(),[...es].sort());
+ for(const s of ["data-lang","localStorage","ara1577-lang","not legal advice"])assert.ok(p.includes(s),s);});
+test("readmes link each other",()=>{for(const f of ["README.md","README.pt-BR.md","README.es.md"]){const s=readFileSync(f,"utf8");assert.ok(s.includes("README.pt-BR.md")&&s.includes("README.es.md")&&s.includes("demo.gif"),f);}});
